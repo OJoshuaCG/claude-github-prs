@@ -430,7 +430,12 @@ await test('session-start: detects a merge and announces pending board updates',
   setGhState(sb, s);
   const r = prs(sb, work, ['session-start'], JSON.stringify({ cwd: work }));
   assert(/PR pr-41 is now merged/.test(r.stdout), `merge announced: ${r.stdout}`);
-  assert(/Task-board updates waiting/.test(r.stdout), 'pending announced');
+  assert(!/Task-board updates waiting/.test(r.stdout), 'no board hint without a board tool installed');
+  const fakeConsumer = path.join(sb.env.CLAUDE_CONFIG_DIR, 'clickup-flow', 'src');
+  fs.mkdirSync(fakeConsumer, { recursive: true });
+  fs.writeFileSync(path.join(fakeConsumer, 'cli.mjs'), '');
+  const r2 = prs(sb, work, ['session-start'], JSON.stringify({ cwd: work }));
+  assert(/Task-board updates waiting/.test(r2.stdout), 'pending announced when the board tool is installed');
 });
 
 await test('session-start never fails when gh is missing', () => {
