@@ -185,8 +185,10 @@ export function sizeOf(commits) {
       added += f.added;
       deleted += f.deleted;
       files.add(f.path);
+      // Root files (README, package.json, lockfiles) ride along with almost every change; counting
+      // them as an "area" made the split suggestion fire on ordinary deliveries.
       const parts = f.path.split('/');
-      areas.add(parts.length > 1 ? parts[0] : '.');
+      if (parts.length > 1) areas.add(parts[0]);
     }
   }
   return { added, deleted, lines: added + deleted, files: files.size, areas: [...areas].sort() };
