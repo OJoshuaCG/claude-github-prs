@@ -428,8 +428,10 @@ await test('session-start: detects a merge and announces pending board updates',
   const s = ghState(sb);
   s.prs[0].state = 'MERGED';
   setGhState(sb, s);
+  gitOk(sb, work, 'switch', 'main');
   const r = prs(sb, work, ['session-start'], JSON.stringify({ cwd: work }));
   assert(/PR pr-41 is now merged/.test(r.stdout), `merge announced: ${r.stdout}`);
+  assert(/git branch -d pr\/x/.test(r.stdout), `branch cleanup suggested: ${r.stdout}`);
   assert(!/Task-board updates waiting/.test(r.stdout), 'no board hint without a board tool installed');
   const fakeConsumer = path.join(sb.env.CLAUDE_CONFIG_DIR, 'clickup-flow', 'src');
   fs.mkdirSync(fakeConsumer, { recursive: true });

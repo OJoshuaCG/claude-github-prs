@@ -520,7 +520,7 @@ function syncRepo(repo, { cwd, limit = 10, timeoutMs = 8000, minAgeMs = 0 } = {}
     let status = 'open';
     if (data.state === 'MERGED') status = 'merged';
     else if (data.state === 'CLOSED') status = 'closed_unmerged';
-    results.push({ id: d.id, status, changed: status !== 'open', merged_at: data.mergedAt ?? null });
+    results.push({ id: d.id, branch: d.branch, status, changed: status !== 'open', merged_at: data.mergedAt ?? null });
   }
   if (results.length) {
     updateLedger(repo, (l) => {
@@ -749,12 +749,22 @@ function cmdSessionStart() {
   if (ctx.eff.repo) {
     let results = [];
     try {
-      results = syncRepo(ctx.eff.repo, { cwd: ctx.cwd, limit: 5, timeoutMs: 3000, minAgeMs: 5 * 60 * 1000 });
+      results = syncRepo(ctx.eff.repo, { cwd: ctx.cwd, limit: 5, timeoutMs: 3000, minAgeMs: 60 * 1000 });
     } catch {
       /* fail-open */
     }
+    const current = currentBranch(ctx.cwd);
     for (const r of results.filter((x) => x.changed)) {
       lines.push(`PR ${r.id} is now ${r.status}.`);
+      // A PR merged or closed on github.com leaves its local branch behind. Suggest the cleanup
+      // (never do it): `-d` refuses to delete unmerged work, so the suggestion is always safe.
+      const branch = r.branch;
+      if (branch && branch !== current && git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: ctx.cwd }).ok) {
+        lines.push(
+          `Its local branch ${branch} can be removed: \`git branch -d ${branch}\`` +
+            (r.status === 'merged' ? ' (use -D if the PR was squash-merged and git reports it as unmerged).' : '.'),
+        );
+      }
     }
     try {
       const ledger = readLedger(ctx.eff.repo);
