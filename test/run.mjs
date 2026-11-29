@@ -164,6 +164,13 @@ await test('groupByTask: closes wins over refs, mapping attributes trailer-less 
   eq(none.untracked.length, 0, '--no-task removes commits from untracked');
 });
 
+await test('sizeOf ignores root files when counting areas', async () => {
+  const { sizeOf } = await import('../src/lib/git.mjs');
+  const c = [{ files: [{ path: 'README.md', added: 1, deleted: 0 }, { path: 'src/a.js', added: 2, deleted: 1 }, { path: 'test/a.mjs', added: 1, deleted: 0 }] }];
+  const s = sizeOf(c);
+  eq([s.areas, s.lines, s.files], [['src', 'test'], 5, 3], 'areas without the root');
+});
+
 await test('parseGithubRepo handles ssh, https and non-GitHub remotes', () => {
   eq(parseGithubRepo('git@github.com:acme/app.git'), 'acme/app', 'ssh');
   eq(parseGithubRepo('https://github.com/acme/app'), 'acme/app', 'https');
