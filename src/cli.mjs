@@ -12,7 +12,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { stateDir, readJson, writeJsonAtomic, withLock, cliInvocation, configPath, settingsPath } from './lib/paths.mjs';
+import { claudeHome, stateDir, readJson, writeJsonAtomic, withLock, cliInvocation, configPath, settingsPath } from './lib/paths.mjs';
 import {
   loadConfig,
   updateConfig,
@@ -760,7 +760,9 @@ function cmdSessionStart() {
       const ledger = readLedger(ctx.eff.repo);
       const open = ledger.deliveries.filter((d) => d.status === 'open');
       if (open.length) lines.push(`Open deliveries: ${open.map((d) => `${d.id} (${d.tasks.length} task(s))`).join(', ')}.`);
-      const pending = pendingFor(ledger, 'clickup', 'CU');
+      // Only worth saying when a consumer exists; otherwise it is noise in every session.
+      const consumerInstalled = fs.existsSync(path.join(claudeHome(), 'clickup-flow', 'src', 'cli.mjs'));
+      const pending = consumerInstalled ? pendingFor(ledger, 'clickup', 'CU') : [];
       if (pending.length) {
         lines.push(
           `Task-board updates waiting: ${pending.length} delivery(ies). A task-board tool (e.g. claude-clickup-tasks) reads them with ` +
